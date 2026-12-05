@@ -83,7 +83,8 @@ jobs:
           docker compose pull -q
           docker compose up -d --remove-orphans
           [ "$MIG_CHANGED" = 1 ] && { echo "Migrationen geändert – PocketBase neu starten"; docker compose restart pocketbase; }
-          [ "$NGINX_CHANGED" = 1 ] && docker compose exec -T web nginx -s reload 2>/dev/null || true
+          # Achtung: Das Skript kommt über stdin – Befehle hier dürfen stdin nicht lesen (daher </dev/null)
+          [ "$NGINX_CHANGED" = 1 ] && docker exec fitnessprogress-web nginx -s reload </dev/null >/dev/null 2>&1 || true
 
           # Warten bis PocketBase antwortet
           for i in $(seq 1 30); do
@@ -96,7 +97,7 @@ jobs:
           # Admin-Zugang für das Dashboard (/_/) aus den Repo-Secrets, falls gesetzt
           if [ -n "${PB_ADMIN_EMAIL:-}" ] && [ -n "${PB_ADMIN_PASSWORD:-}" ]; then
             PBBIN="$(docker inspect -f '{{index .Config.Entrypoint 0}}' fitnessprogress-pocketbase)"
-            docker exec fitnessprogress-pocketbase "$PBBIN" superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" --dir=/pb_data >/dev/null \
+            docker exec fitnessprogress-pocketbase "$PBBIN" superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" --dir=/pb_data </dev/null >/dev/null \
               && echo "Admin-Zugang gesetzt." || echo "WARNUNG: Admin-Zugang konnte nicht gesetzt werden."
           else
             echo "Hinweis: Secrets PB_ADMIN_EMAIL/PB_ADMIN_PASSWORD fehlen – kein Admin-Zugang gesetzt."
