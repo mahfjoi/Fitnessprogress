@@ -1,8 +1,8 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages (alt)
 
+# Nur noch manuell: die App zieht nach https://fitness.mahlerapps.de um (siehe deploy-vps.yml).
+# Die alte Pages-Version bleibt bis zum Abschalten unverändert, damit dort noch ein Backup exportiert werden kann.
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
 
 permissions:

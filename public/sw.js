@@ -1,5 +1,5 @@
-// Offline-Cache: immer zuerst das Netz (aktuelle Version), Cache nur als Fallback ohne Verbindung.
-const CACHE = 'fitnessprogress-v3'
+// Offline-Cache für die App-Dateien: immer zuerst das Netz (aktuelle Version), Cache nur als Fallback ohne Verbindung.
+const CACHE = 'fitnessprogress-v4'
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -14,7 +14,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return
+  const url = new URL(req.url)
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // API (PocketBase) und Admin-Dashboard nie cachen
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/')) return
 
   const key = req.mode === 'navigate' ? './' : req
   event.respondWith(

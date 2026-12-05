@@ -1,6 +1,5 @@
 import { Component, type ReactNode } from 'react'
 
-const STORAGE_KEY = 'fitnessprogress:v1'
 
 /** Fängt Absturzfehler ab und zeigt sie an, statt eine leere Seite zu hinterlassen */
 export default class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -13,7 +12,12 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
   downloadBackup = () => {
     let raw = ''
     try {
-      raw = localStorage.getItem(STORAGE_KEY) ?? ''
+      // Nutzer-Cache (fitnessprogress:v1:user:<id>) bevorzugen, sonst Altbestand
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) ?? ''
+        if (k.startsWith('fitnessprogress:v1:user:')) raw = JSON.stringify(JSON.parse(localStorage.getItem(k) ?? '{}').data ?? null)
+      }
+      if (!raw) raw = localStorage.getItem('fitnessprogress:v1') ?? ''
     } catch {
       /* nicht verfügbar */
     }

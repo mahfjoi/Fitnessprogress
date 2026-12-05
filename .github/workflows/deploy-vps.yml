@@ -1,0 +1,112 @@
+name: Deploy to VPS
+
+# Baut die App und spielt sie auf den VPS (https://fitness.mahlerapps.de).
+# Das Repo ist öffentlich: im Log nichts ausgeben, was Secrets oder Installations-Links enthalten kann.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Paket zusammenstellen
+        run: |
+          mkdir -p bundle
+          cp -r dist bundle/dist
+          cp -r pb_migrations bundle/pb_migrations
+          cp deploy/vps/docker-compose.yml deploy/vps/nginx.conf bundle/
+          tar -C bundle -czf bundle.tgz .
+          ls -la bundle.tgz
+
+      - name: SSH einrichten
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Hochladen und starten
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          PB_ADMIN_EMAIL: ${{ secrets.PB_ADMIN_EMAIL }}
+          PB_ADMIN_PASSWORD: ${{ secrets.PB_ADMIN_PASSWORD }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes $TARGET"
+          $SSH 'cat > /opt/pwa-platform/apps/fitnessprogress/bundle.tgz' < bundle.tgz
+          $SSH "RELEASE=${GITHUB_SHA::12} PB_ADMIN_EMAIL=$(printf %q "$PB_ADMIN_EMAIL") PB_ADMIN_PASSWORD=$(printf %q "$PB_ADMIN_PASSWORD") bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/pwa-platform/apps/fitnessprogress
+          rm -rf incoming && mkdir incoming
+          tar -xzf bundle.tgz -C incoming && rm bundle.tgz
+          mkdir -p site/releases pb_migrations pb_hooks
+
+          # App-Dateien: neues Release anlegen, dann Symlink atomar umschalten
+          rm -rf "site/releases/$RELEASE"
+          cp -r incoming/dist "site/releases/$RELEASE"
+          ln -sfn "releases/$RELEASE" site/current.tmp
+          mv -Tf site/current.tmp site/current
+          echo "Release: $RELEASE"
+
+          # Konfiguration (in-place kopieren: nginx.conf ist als einzelne Datei gemountet)
+          NGINX_CHANGED=0
+          cmp -s incoming/nginx.conf nginx.conf 2>/dev/null || { cp incoming/nginx.conf nginx.conf; NGINX_CHANGED=1; }
+          cp incoming/docker-compose.yml docker-compose.yml
+
+          # Migrationen: bei Änderung PocketBase neu starten (wendet sie beim Start an)
+          MIG_CHANGED=0
+          diff -rq incoming/pb_migrations pb_migrations >/dev/null 2>&1 || {
+            find pb_migrations -mindepth 1 -delete
+            cp -r incoming/pb_migrations/. pb_migrations/
+            MIG_CHANGED=1
+          }
+          rm -rf incoming
+
+          docker compose pull -q
+          docker compose up -d --remove-orphans
+          [ "$MIG_CHANGED" = 1 ] && { echo "Migrationen geändert – PocketBase neu starten"; docker compose restart pocketbase; }
+          [ "$NGINX_CHANGED" = 1 ] && docker compose exec -T web nginx -s reload 2>/dev/null || true
+
+          # Warten bis PocketBase antwortet
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8094/api/health >/dev/null 2>&1 && break
+            sleep 2
+          done
+          echo "PocketBase: $(curl -fsS http://127.0.0.1:8094/api/health || echo 'NICHT ERREICHBAR')"
+          echo "Web:        $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3004/ || echo 'NICHT ERREICHBAR')"
+
+          # Admin-Zugang für das Dashboard (/_/) aus den Repo-Secrets, falls gesetzt
+          if [ -n "${PB_ADMIN_EMAIL:-}" ] && [ -n "${PB_ADMIN_PASSWORD:-}" ]; then
+            PBBIN="$(docker inspect -f '{{index .Config.Entrypoint 0}}' fitnessprogress-pocketbase)"
+            docker exec fitnessprogress-pocketbase "$PBBIN" superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" --dir=/pb_data >/dev/null \
+              && echo "Admin-Zugang gesetzt." || echo "WARNUNG: Admin-Zugang konnte nicht gesetzt werden."
+          else
+            echo "Hinweis: Secrets PB_ADMIN_EMAIL/PB_ADMIN_PASSWORD fehlen – kein Admin-Zugang gesetzt."
+          fi
+
+          # Alte Releases aufräumen (die letzten 5 behalten)
+          ls -1t site/releases | tail -n +6 | while read -r r; do rm -rf "site/releases/$r"; done
+
+          echo "== Container"
+          docker ps --filter name=fitnessprogress --format '{{.Names}}  {{.Status}}'
+          echo "== PocketBase-Log (gefiltert)"
+          docker logs --tail 40 fitnessprogress-pocketbase 2>&1 | grep -v -i -e pbinstal -e token -e '/_/#' || true
+          REMOTE

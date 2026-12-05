@@ -348,3 +348,19 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   font-weight: 700;
 }
 .picker-item.added .picker-add { background: var(--good); color: #fff; }
+
+/* ---- Login, Sync, Dialog ---- */
+.login { max-width: 420px; margin: 0 auto; padding-top: max(10vh, env(safe-area-inset-top)); }
+.dot-pending { background: #e0a030; }
+.dot-error { background: var(--danger); }
+.sync-status { color: var(--text-2); }
+.sync-synced { color: var(--good); }
+.sync-error, .sync-auth { color: var(--danger); }
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal { max-width: 420px; width: 100%; margin: 0; }
+.modal-sub { font-weight: 400; opacity: 0.85; margin-top: 2px; }

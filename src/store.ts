@@ -1,7 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
 import type { AppData, Exercise, PlanDay, Session, SetEntry } from './types'
-
-const STORAGE_KEY = 'fitnessprogress:v1'
 
 export const emptyData = (): AppData => ({
   version: 1,
@@ -13,42 +10,12 @@ export const emptyData = (): AppData => ({
 export const uid = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
-function load(): AppData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return emptyData()
-    return validate(JSON.parse(raw))
-  } catch {
-    return emptyData()
-  }
-}
-
 export function validate(data: unknown): AppData {
   const d = data as Partial<AppData>
   if (!d || typeof d !== 'object' || !Array.isArray(d.exercises) || !Array.isArray(d.days) || !Array.isArray(d.sessions)) {
     throw new Error('Ungültige Datei')
   }
   return { version: 1, exercises: d.exercises, days: d.days, sessions: d.sessions }
-}
-
-export function useAppData() {
-  const [data, setData] = useState<AppData>(load)
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    } catch {
-      // Speicher nicht verfügbar – Daten bleiben nur bis zum Neuladen erhalten
-    }
-  }, [data])
-
-  // Persistenten Speicher anfragen, damit der Browser die Daten nicht automatisch löscht
-  useEffect(() => {
-    navigator.storage?.persist?.().catch(() => {})
-  }, [])
-
-  const update = useCallback((fn: (d: AppData) => AppData) => setData(fn), [])
-  return [data, update] as const
 }
 
 // ---------- Abfragen ----------

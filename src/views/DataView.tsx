@@ -2,29 +2,43 @@ import { useRef, useState } from 'react'
 import type { AppData } from '../types'
 import { emptyData, finishedSessions, validate } from '../store'
 import { applyPlanImport, historyCount, parsePlanText, type ImportedDay } from '../planImport'
-import { formatDate, formatKg } from '../format'
+import { downloadJson, formatDate, formatKg } from '../format'
+import type { SyncSnapshot } from '../sync'
 
 interface Props {
   data: AppData
   update: (fn: (d: AppData) => AppData) => void
+  sync: SyncSnapshot
+  email: string
+  onSyncNow: () => void
+  onLogout: () => void
 }
 
-export default function DataView({ data, update }: Props) {
+function syncText(s: SyncSnapshot) {
+  const time = s.lastSync ? new Date(s.lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : ''
+  switch (s.status) {
+    case 'syncing':
+      return 'Wird abgeglichen …'
+    case 'offline':
+      return s.dirty ? 'Offline – Änderungen sind auf dem Gerät gespeichert und werden übertragen, sobald Internet da ist.' : 'Offline'
+    case 'error':
+      return 'Fehler beim Abgleich: ' + s.error
+    case 'auth':
+      return s.error
+    default:
+      if (s.dirty) return 'Änderungen werden gleich übertragen …'
+      return time ? `Alles gespeichert (Abgleich ${time} Uhr)` : 'Alles gespeichert'
+  }
+}
+
+export default function DataView({ data, update, sync, email, onSyncNow, onLogout }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const planFileRef = useRef<HTMLInputElement>(null)
   const [planText, setPlanText] = useState('')
   const [preview, setPreview] = useState<ImportedDay[] | null>(null)
   const [planError, setPlanError] = useState('')
 
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `fitnessprogress-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
+  const exportData = () => downloadJson(data)
 
   const importData = async (file: File) => {
     try {
@@ -60,13 +74,23 @@ export default function DataView({ data, update }: Props) {
   }
 
   const reset = () => {
-    if (!confirm('Wirklich ALLE Daten löschen? Das kann nicht rückgängig gemacht werden.')) return
+    if (!confirm('Wirklich ALLE Daten löschen – auch in deinem Konto auf dem Server? Das kann nicht rückgängig gemacht werden.')) return
     update(() => emptyData())
   }
 
   return (
     <div>
       <h1>Daten</h1>
+
+      <div className="card">
+        <h3>Konto</h3>
+        <p className="small">Angemeldet als <strong>{email}</strong></p>
+        <p className={'small sync-status sync-' + sync.status + (sync.dirty ? ' sync-dirty' : '')}>{syncText(sync)}</p>
+        <div className="stack">
+          <button className="btn" onClick={onSyncNow} disabled={sync.status === 'syncing'}>Jetzt abgleichen</button>
+          <button className="btn" onClick={onLogout}>Abmelden</button>
+        </div>
+      </div>
 
       <div className="card">
         <h3>Plan importieren</h3>
@@ -128,8 +152,8 @@ export default function DataView({ data, update }: Props) {
       <div className="card">
         <h3>Backup</h3>
         <p className="small">
-          Deine Daten werden nur lokal auf diesem Gerät im Browser gespeichert.
-          Exportiere regelmäßig ein Backup, damit nichts verloren geht.
+          Deine Daten werden in deinem Konto auf dem Server gespeichert und zusätzlich auf diesem Gerät,
+          damit die App auch ohne Internet funktioniert. Ein Backup als Datei schadet trotzdem nicht.
         </p>
         <p className="muted small">
           {data.days.length} Trainingstage · {data.exercises.length} Übungen · {finishedSessions(data).length} Trainings
