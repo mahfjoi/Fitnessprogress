@@ -42,7 +42,7 @@ jobs:
           echo "== backups";           ls -la /opt/pwa-platform/backups 2>&1
           for d in /opt/pwa-platform/apps/jahrmarkt /opt/pwa-platform/apps/jahrmarkt-web /opt/pwa-platform/apps/emtraining; do
             echo "== $d";              ls -la "$d" 2>&1
-            [ -d "$d/pb_data" ] && { echo "-- du pb_data"; du -sh "$d/pb_data" 2>&1; }
+            [ -d "$d/pb_data" ] && { echo "-- du pb_data"; du -sh "$d/pb_data" 2>&1; ls -laR "$d/pb_data" 2>&1 | head -40; }
           done
           for c in jahrmarkt-web jahrmarkt-pocketbase; do
             echo "== mounts of $c";    docker inspect -f '{{range .Mounts}}{{.Type}} {{.Name}} {{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' "$c" 2>&1
