@@ -20,6 +20,12 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
 
+      - name: DNS
+        run: |
+          for d in fitness.mahlerapps.de; do echo "$d -> $(getent ahostsv4 $d | awk 'NR==1{print $1}')"; done
+          dig +short fitness.mahlerapps.de A @1.1.1.1 || true
+          dig +short fitness.mahlerapps.de AAAA @1.1.1.1 || true
+
       - name: Inspect VPS (read-only)
         shell: bash
         run: |

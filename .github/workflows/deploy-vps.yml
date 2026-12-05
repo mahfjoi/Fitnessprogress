@@ -93,6 +93,13 @@ jobs:
           done
           echo "PocketBase: $(curl -fsS http://127.0.0.1:8094/api/health || echo 'NICHT ERREICHBAR')"
           echo "Web:        $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3004/ || echo 'NICHT ERREICHBAR')"
+          # Migration wirksam? fitness_data muss existieren (200), Selbstregistrierung gesperrt (403)
+          LIST=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8094/api/collections/fitness_data/records)
+          SIGNUP=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"probe@example.com","password":"probe-12345678","passwordConfirm":"probe-12345678"}' \
+            http://127.0.0.1:8094/api/collections/users/records)
+          echo "fitness_data: $LIST (erwartet 200) · Registrierung: $SIGNUP (erwartet 403)"
+          [ "$LIST" = 200 ] && [ "$SIGNUP" = 403 ] || { echo "FEHLER: Migration nicht wirksam"; exit 1; }
 
           # Admin-Zugang für das Dashboard (/_/) aus den Repo-Secrets, falls gesetzt
           if [ -n "${PB_ADMIN_EMAIL:-}" ] && [ -n "${PB_ADMIN_PASSWORD:-}" ]; then
