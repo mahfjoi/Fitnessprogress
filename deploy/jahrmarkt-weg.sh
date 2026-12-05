@@ -24,7 +24,7 @@ trap 'fail "Befehl in Zeile $LINENO ist fehlgeschlagen."' ERR
 
 echo "== 1. Container stoppen"
 for c in jahrmarkt-web jahrmarkt-pocketbase; do
-  if docker ps -a --format '{{.Names}}' | grep -qx "$c"; then docker stop "$c" >/dev/null; echo "  gestoppt: $c"; else echo "  nicht vorhanden: $c"; fi
+  if grep -qx "$c" <<<"$(docker ps -a --format '{{.Names}}')"; then docker stop "$c" >/dev/null; echo "  gestoppt: $c"; else echo "  nicht vorhanden: $c"; fi
 done
 
 echo "== 2. Sicherung"
@@ -34,9 +34,9 @@ for d in jahrmarkt jahrmarkt-web; do [ -d "$APPS/$d" ] && DIRS+=("$d"); done
 if [ "${#DIRS[@]}" -gt 0 ]; then
   tar -C "$APPS" --exclude='node_modules' --exclude='.next' -czf "$ARCHIVE" "${DIRS[@]}"
   chmod 600 "$ARCHIVE"
-  tar -tzf "$ARCHIVE" >/dev/null || fail "Archiv ist beschädigt: $ARCHIVE"
+  LIST="$(tar -tzf "$ARCHIVE")" || fail "Archiv ist beschädigt: $ARCHIVE"
   if [ -d "$APPS/jahrmarkt/pb_data" ]; then
-    tar -tzf "$ARCHIVE" | grep -q '^jahrmarkt/pb_data/data.db$' || fail "data.db fehlt im Archiv – nichts wurde gelöscht."
+    grep -q '^jahrmarkt/pb_data/data.db$' <<<"$LIST" || fail "data.db fehlt im Archiv – nichts wurde gelöscht."
   fi
   echo "  Archiv: $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1))"
 else
@@ -96,7 +96,7 @@ echo "== 6. Nächtliches Backup"
 CRON="$(crontab -l 2>/dev/null || true)"
 echo "  Root-Crontab (Backup-Zeilen) vorher:"
 printf '%s\n' "$CRON" | grep -n 'backup' | sed 's/^/    /' || echo "    (keine)"
-if printf '%s\n' "$CRON" | grep 'backup-pocketbase' | grep -qw 'jahrmarkt'; then
+if grep 'backup-pocketbase' <<<"$CRON" | grep -w 'jahrmarkt' >/dev/null; then
   printf '%s\n' "$CRON" | sed '/backup-pocketbase/ s/[[:space:]]jahrmarkt\b//g' | crontab -
   echo "  nachher:"
   crontab -l | grep -n 'backup' | sed 's/^/    /'
