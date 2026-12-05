@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Entfernt die alte Jahrmarkt-App vom VPS – nach einer vollständigen Sicherung.
 # Als root in der Hetzner-Konsole:
-#   curl -fsSLo x.sh raw.githubusercontent.com/mahfjoi/Fitnessprogress/master/deploy/jahrmarkt-weg.sh
+#   curl -fsSLo x.sh raw.githubusercontent.com/mahfjoi/Fitnessprogress/master/deploy/jm-weg.sh
 #   bash x.sh
 #
 # Ablauf:
@@ -20,6 +20,7 @@ ARCHIVE="$BACKUPS/jahrmarkt-final-$STAMP.tar.gz"
 fail() { echo; echo "FEHLER: $*"; echo "Es wurde abgebrochen. Bitte die Ausgabe an Claude weitergeben."; exit 1; }
 trap 'fail "Befehl in Zeile $LINENO ist fehlgeschlagen."' ERR
 
+echo "jm-weg.sh Version 3"
 [ "$(id -u)" -eq 0 ] || fail "Bitte als root ausführen."
 
 echo "== 1. Container stoppen"
@@ -36,7 +37,7 @@ if [ "${#DIRS[@]}" -gt 0 ]; then
   chmod 600 "$ARCHIVE"
   LIST="$(tar -tzf "$ARCHIVE")" || fail "Archiv ist beschädigt: $ARCHIVE"
   if [ -d "$APPS/jahrmarkt/pb_data" ]; then
-    grep -q '^jahrmarkt/pb_data/data.db$' <<<"$LIST" || fail "data.db fehlt im Archiv – nichts wurde gelöscht."
+    tar -tzf "$ARCHIVE" jahrmarkt/pb_data/data.db >/dev/null 2>&1 || fail "data.db fehlt im Archiv – nichts wurde gelöscht."
   fi
   echo "  Archiv: $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1))"
 else
