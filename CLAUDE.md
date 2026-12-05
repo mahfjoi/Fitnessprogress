@@ -72,4 +72,5 @@ Vor jedem Push bauen und `npm run test:e2e` laufen lassen. Bei Änderungen an de
 ## Verlauf
 
 - Umzug von GitHub Pages auf den VPS: siehe `docs/plan-vps-backend.md` (umgesetzt am 05.12.2026).
+  GitHub Pages ist abgeschaltet (Workflow entfernt, Pages in den Repo-Einstellungen deaktiviert).
   Die Jahrmarkt-App wurde dabei entfernt (Sicherung: `/opt/pwa-platform/backups/jahrmarkt-final-*.tar.gz`).
