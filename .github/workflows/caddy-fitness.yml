@@ -1,0 +1,77 @@
+name: Caddy-Block fitness.mahlerapps.de (einmalig)
+
+# Ausnahme mit ausdrücklicher Erlaubnis des Nutzers (Hetzner-Konsole nicht verfügbar):
+# Der Deploy-Nutzer hat keine Schreibrechte auf das Caddyfile. Dieser Workflow schreibt NUR den Block für
+# fitness.mahlerapps.de über den Caddy-Container hinein. Andere Blöcke werden nicht verändert.
+# Ablauf: Sicherung → Block anhängen → caddy validate → reload. Bei Fehlern wird der alte Stand wiederhergestellt.
+# Idempotent: Ist der Block schon da, passiert nichts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  caddy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH einrichten
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Block hinzufügen
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          cat > remote.sh <<'REMOTE'
+          set -euo pipefail
+          DOMAIN=fitness.mahlerapps.de
+          C=pwa-caddy
+          CF=/etc/caddy/Caddyfile
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          BAK="$HOME/caddy-backups/Caddyfile.bak-$STAMP"
+
+          for c in fitnessprogress-web fitnessprogress-pocketbase; do
+            docker ps --format '{{.Names}}' | grep -x "$c" >/dev/null || { echo "FEHLER: $c läuft nicht"; exit 1; }
+          done
+
+          if docker exec "$C" grep -q "^$DOMAIN *{" "$CF"; then
+            echo "Block für $DOMAIN ist schon vorhanden – nichts geändert."
+          else
+            mkdir -p "$HOME/caddy-backups"
+            docker exec "$C" cat "$CF" > "$BAK"
+            docker exec "$C" cp "$CF" "/config/Caddyfile.bak-$STAMP"
+            echo "Sicherung: $BAK (und /config im Caddy-Volume)"
+
+            printf '\n%s {\n\thandle /api/* {\n\t\treverse_proxy fitnessprogress-pocketbase:8090\n\t}\n\n\thandle /_/* {\n\t\treverse_proxy fitnessprogress-pocketbase:8090\n\t}\n\n\thandle {\n\t\treverse_proxy fitnessprogress-web:3000\n\t}\n}\n' "$DOMAIN" \
+              | docker exec -i "$C" sh -c "cat >> $CF"
+
+            restore() { docker exec -i "$C" sh -c "cat > $CF" < "$BAK"; echo "Alter Stand wiederhergestellt."; }
+            if ! docker exec "$C" caddy validate --config "$CF" --adapter caddyfile >/dev/null 2>&1; then
+              echo "FEHLER: Caddyfile ungültig"; restore; exit 1
+            fi
+            if ! docker exec "$C" caddy reload --config "$CF" --adapter caddyfile >/dev/null 2>&1; then
+              echo "FEHLER: Reload fehlgeschlagen"; restore; exit 1
+            fi
+            echo "Block hinzugefügt, Caddy neu geladen."
+            echo "Zeilen vorher: $(wc -l < "$BAK") · nachher: $(docker exec "$C" sh -c "wc -l < $CF")"
+          fi
+
+          echo "== HTTPS-Test (Zertifikat kann etwas dauern)"
+          CODE=000
+          for i in $(seq 1 30); do
+            CODE="$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/api/health" || true)"
+            [ "$CODE" = 200 ] && break
+            sleep 4
+          done
+          echo "https://$DOMAIN/api/health -> $CODE"
+          echo "https://$DOMAIN/ -> $(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/" || true)"
+          [ "$CODE" = 200 ] || { echo "WARNUNG: noch nicht per HTTPS erreichbar"; exit 1; }
+          REMOTE
+          SSH="ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes $TARGET"
+          # Skript als Datei hochladen und ausführen (docker exec -i darf nicht das Skript von stdin lesen)
+          $SSH 'cat > /tmp/fp-caddy.sh' < remote.sh
+          $SSH 'bash /tmp/fp-caddy.sh; rc=$?; rm -f /tmp/fp-caddy.sh; exit $rc'
