@@ -38,4 +38,18 @@ jobs:
           done
           echo "== host caddy";        systemctl is-active caddy 2>&1; ls -la /etc/caddy 2>&1
           echo "== disk";              df -h / | tail -1
+          echo "== backups";           ls -la /opt/pwa-platform/backups 2>&1
+          for d in /opt/pwa-platform/apps/jahrmarkt /opt/pwa-platform/apps/jahrmarkt-web /opt/pwa-platform/apps/emtraining; do
+            echo "== $d";              ls -la "$d" 2>&1
+            for f in "$d"/docker-compose.yml "$d"/compose.yml "$d"/docker-compose.yaml; do
+              [ -f "$f" ] && { echo "-- $f"; cat "$f"; }
+            done
+            [ -d "$d/pb_data" ] && { echo "-- du pb_data"; du -sh "$d/pb_data" 2>&1; }
+          done
+          for c in jahrmarkt-web jahrmarkt-pocketbase; do
+            echo "== mounts of $c";    docker inspect -f '{{range .Mounts}}{{.Type}} {{.Name}} {{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' "$c" 2>&1
+            echo "== labels of $c";    docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}} {{index .Config.Labels "com.docker.compose.project"}}' "$c" 2>&1
+          done
+          echo "== volumes";           docker volume ls 2>&1
+          echo "== images";            docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' 2>&1
           REMOTE
