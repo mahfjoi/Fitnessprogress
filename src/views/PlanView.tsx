@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AppData, PlanDay, PlanItem } from '../types'
 import { ensureExercise, exerciseName, uid } from '../store'
 import ExercisePicker from '../components/ExercisePicker'
+import Icon from '../components/Icon'
 
 interface Props {
   data: AppData
@@ -33,7 +34,8 @@ export default function PlanView({ data, update }: Props) {
 
   return (
     <div>
-      <h1>Trainingsplan</h1>
+      <div className="eyebrow">{data.days.length} {data.days.length === 1 ? 'Trainingstag' : 'Trainingstage'}</div>
+      <h1>Plan</h1>
 
       {data.days.length === 0 && (
         <p className="muted">Lege deinen ersten Trainingstag an, z. B. „Push“, „Pull“, „Beine“ oder „Tag A“.</p>
@@ -43,12 +45,14 @@ export default function PlanView({ data, update }: Props) {
         <section key={day.id} className="card">
           <div className="row">
             <button className="day-toggle" onClick={() => setOpenDayId(openDayId === day.id ? null : day.id)}>
-              <span className="chev">{openDayId === day.id ? '▾' : '▸'}</span>
-              <strong>{day.name}</strong>
-              <span className="muted small"> · {day.items.length} Übungen</span>
+              <span className={'chev' + (openDayId === day.id ? ' open' : '')}><Icon name="chevronRight" size={18} /></span>
+              <span className="grow">
+                <strong>{day.name}</strong>
+                <span className="muted small"> · {day.items.length} Übungen</span>
+              </span>
             </button>
-            <button className="icon-btn" disabled={i === 0} onClick={() => moveDay(i, -1)} aria-label="nach oben">↑</button>
-            <button className="icon-btn" disabled={i === data.days.length - 1} onClick={() => moveDay(i, 1)} aria-label="nach unten">↓</button>
+            <button className="icon-btn" disabled={i === 0} onClick={() => moveDay(i, -1)} aria-label="nach oben"><Icon name="up" size={18} /></button>
+            <button className="icon-btn" disabled={i === data.days.length - 1} onClick={() => moveDay(i, 1)} aria-label="nach unten"><Icon name="down" size={18} /></button>
           </div>
 
           {openDayId === day.id && (
@@ -70,7 +74,7 @@ export default function PlanView({ data, update }: Props) {
           onChange={(e) => setNewDayName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && addDay()}
         />
-        <button className="btn primary" onClick={addDay}>+ Tag</button>
+        <button className="btn primary" onClick={addDay}><Icon name="plus" size={18} /> Tag</button>
       </div>
     </div>
   )
@@ -123,9 +127,9 @@ function DayEditor({
         <div key={item.id} className="plan-item">
           <div className="row">
             <strong className="grow">{exerciseName(data, item.exerciseId)}</strong>
-            <button className="icon-btn" disabled={i === 0} onClick={() => onChange((dd) => ({ ...dd, items: move(dd.items, i, i - 1) }))} aria-label="nach oben">↑</button>
-            <button className="icon-btn" disabled={i === day.items.length - 1} onClick={() => onChange((dd) => ({ ...dd, items: move(dd.items, i, i + 1) }))} aria-label="nach unten">↓</button>
-            <button className="icon-btn danger" onClick={() => onChange((dd) => ({ ...dd, items: dd.items.filter((x) => x.id !== item.id) }))} aria-label="entfernen">✕</button>
+            <button className="icon-btn" disabled={i === 0} onClick={() => onChange((dd) => ({ ...dd, items: move(dd.items, i, i - 1) }))} aria-label="nach oben"><Icon name="up" size={18} /></button>
+            <button className="icon-btn" disabled={i === day.items.length - 1} onClick={() => onChange((dd) => ({ ...dd, items: move(dd.items, i, i + 1) }))} aria-label="nach unten"><Icon name="down" size={18} /></button>
+            <button className="icon-btn danger" onClick={() => onChange((dd) => ({ ...dd, items: dd.items.filter((x) => x.id !== item.id) }))} aria-label="entfernen"><Icon name="close" size={18} /></button>
           </div>
           <div className="grid3">
             <label className="field">
@@ -146,7 +150,7 @@ function DayEditor({
         </div>
       ))}
 
-      <button className="btn primary" onClick={() => setPicking(true)}>+ Übungen hinzufügen</button>
+      <button className="add-ex" onClick={() => setPicking(true)}><Icon name="plus" size={18} /> Übungen hinzufügen</button>
       {picking && (
         <ExercisePicker
           data={data}

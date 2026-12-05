@@ -9,14 +9,15 @@ import PlanView from './views/PlanView'
 import ProgressView from './views/ProgressView'
 import DataView from './views/DataView'
 import LoginView from './views/LoginView'
+import Icon, { type IconName } from './components/Icon'
 
 type Tab = 'training' | 'plan' | 'progress' | 'data'
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'training', label: 'Training', icon: '🏋️' },
-  { id: 'plan', label: 'Plan', icon: '📋' },
-  { id: 'progress', label: 'Fortschritt', icon: '📈' },
-  { id: 'data', label: 'Daten', icon: '💾' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'training', label: 'Training', icon: 'dumbbell' },
+  { id: 'plan', label: 'Plan', icon: 'plan' },
+  { id: 'progress', label: 'Fortschritt', icon: 'chart' },
+  { id: 'data', label: 'Daten', icon: 'data' },
 ]
 
 export default function App() {
@@ -119,9 +120,12 @@ function Main({ userId, onLogout, onAuthExpired }: { userId: string; onLogout: (
           <button
             key={t.id}
             className={'tab' + (tab === t.id ? ' active' : '')}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setTab(t.id)
+              window.scrollTo(0, 0)
+            }}
           >
-            <span className="tab-icon">{t.icon}</span>
+            <span className="tab-icon"><Icon name={t.icon} size={24} /></span>
             <span>{t.label}</span>
             {t.id === 'training' && running && <span className="dot" />}
             {t.id === 'data' && (snap.status === 'error' || unsynced) && (

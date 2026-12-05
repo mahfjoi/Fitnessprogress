@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AppData } from '../types'
 import { CATALOG, REGIONS, catalogRegion } from '../catalog'
+import Icon from './Icon'
 
 interface Option {
   name: string
@@ -107,7 +108,7 @@ export default function ExercisePicker({
               „{query.trim()}“ als eigene Übung anlegen
               <span className="muted small"> · {customRegion ?? 'ohne Region'}</span>
             </span>
-            <span className="picker-add">+</span>
+            <span className="picker-add"><Icon name="plus" size={18} /></span>
           </button>
         )}
 
@@ -126,7 +127,7 @@ export default function ExercisePicker({
                   {o.known ? ' · bereits verwendet' : ''}
                 </span>
               </span>
-              <span className="picker-add">{isAdded ? '✓' : '+'}</span>
+              <span className="picker-add"><Icon name={isAdded ? 'check' : 'plus'} size={18} /></span>
             </button>
           )
         })}

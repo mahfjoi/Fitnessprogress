@@ -43,6 +43,8 @@ export default function LineChart({
   const sy = (v: number) => pad.t + ih - ((v - minY) / (maxY - minY)) * ih
 
   const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ')
+  const base = (pad.t + ih).toFixed(1)
+  const area = points.length > 1 ? `${path} L${sx(points.length - 1).toFixed(1)},${base} L${sx(0).toFixed(1)},${base} Z` : ''
 
   const onMove = (clientX: number) => {
     const svg = svgRef.current
@@ -76,6 +78,12 @@ export default function LineChart({
         onTouchStart={(e) => onMove(e.touches[0].clientX)}
         onTouchMove={(e) => onMove(e.touches[0].clientX)}
       >
+        <defs>
+          <linearGradient id="chart-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
         {ticks.map((t) => (
           <g key={t}>
             <line className="grid" x1={pad.l} x2={W - pad.r} y1={sy(t)} y2={sy(t)} />
@@ -90,6 +98,7 @@ export default function LineChart({
         {hp && hover !== null && (
           <line className="crosshair" x1={sx(hover)} x2={sx(hover)} y1={pad.t} y2={pad.t + ih} />
         )}
+        {area && <path className="area" d={area} />}
         <path className="line" d={path} />
         {points.map((p, i) => (
           <circle key={i} className={'marker' + (i === hover ? ' active' : '')} cx={sx(i)} cy={sy(p.y)} r={i === hover ? 5.5 : 4} />

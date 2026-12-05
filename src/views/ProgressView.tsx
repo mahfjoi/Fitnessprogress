@@ -3,6 +3,7 @@ import type { AppData } from '../types'
 import { exerciseHistory } from '../store'
 import { formatDate, formatKg, formatSet, formatShortDate } from '../format'
 import LineChart from '../components/LineChart'
+import Icon from '../components/Icon'
 
 interface Props {
   data: AppData
@@ -50,10 +51,10 @@ export default function ProgressView({ data, update }: Props) {
 
     return (
       <div>
-        <button className="link" onClick={() => setSelected(null)}>‹ Alle Übungen</button>
-        <div className="row">
-          <h1 className="grow">{ex.name}</h1>
-          <button className="btn small" onClick={rename}>Umbenennen</button>
+        <button className="link quiet" onClick={() => setSelected(null)}><Icon name="chevronLeft" size={18} /> Alle Übungen</button>
+        <div className="detail-head">
+          <h1>{ex.name}</h1>
+          <button className="btn small outline" onClick={rename}>Umbenennen</button>
         </div>
 
         {history.length === 0 ? (
@@ -69,8 +70,8 @@ export default function ProgressView({ data, update }: Props) {
             </div>
 
             <div className="stats">
-              <div className="stat"><span className="stat-v">{formatKg(lastV)}</span><span className="stat-l">Aktuell ({unit})</span></div>
-              <div className="stat"><span className="stat-v">{formatKg(best)}</span><span className="stat-l">Bestwert ({unit})</span></div>
+              <div className="stat hl"><span className="stat-v">{formatKg(lastV)}</span><span className="stat-l">Aktuell ({unit})</span></div>
+              <div className="stat"><span className="stat-v">{formatKg(best)}</span><span className="stat-l">Best ({unit})</span></div>
               <div className="stat">
                 <span className="stat-v">{lastV - first >= 0 ? '+' : '−'}{formatKg(Math.abs(Math.round((lastV - first) * 10) / 10))}</span>
                 <span className="stat-l">seit Beginn</span>
@@ -99,6 +100,7 @@ export default function ProgressView({ data, update }: Props) {
 
   return (
     <div>
+      <div className="eyebrow">{summaries.filter((s) => s.history.length > 0).length} Übungen trainiert</div>
       <h1>Fortschritt</h1>
       {summaries.length === 0 && <p className="muted">Noch keine Übungen vorhanden.</p>}
       {summaries.map(({ ex, history }) => {
@@ -115,7 +117,7 @@ export default function ProgressView({ data, update }: Props) {
             </div>
             {last && (
               <div className="right">
-                <div>{formatKg(last.maxWeight)} kg</div>
+                <div><span className="num">{formatKg(last.maxWeight)}</span> <span className="muted small">kg</span></div>
                 {history.length > 1 && (
                   <div className={'small ' + (diff > 0 ? 'up' : 'muted')}>
                     {diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '± '}{formatKg(Math.round(diff * 10) / 10)}
@@ -123,7 +125,7 @@ export default function ProgressView({ data, update }: Props) {
                 )}
               </div>
             )}
-            <span className="chev">›</span>
+            <span className="chev"><Icon name="chevronRight" size={18} /></span>
           </button>
         )
       })}

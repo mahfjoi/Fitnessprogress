@@ -16,7 +16,7 @@
             '<h2>Fehler beim Laden</h2><pre style="white-space:pre-wrap;word-break:break-word;font-size:13px;color:#333">' +
             String(msg).replace(/</g, '&lt;') + (failed.length ? '\n\nNicht geladen:\n' + failed.join('\n') : '') +
             '\n\n' + navigator.userAgent + '</pre>' +
-            '<button id="boot-reset" style="font-size:16px;padding:12px 16px;border-radius:10px;border:0;background:#2a6fdb;color:#fff">Cache leeren &amp; neu laden</button>'
+            '<button id="boot-reset" style="font-size:16px;padding:12px 16px;border-radius:10px;border:0;background:#c6ff3d;color:#0a0b0d">Cache leeren &amp; neu laden</button>'
           document.body.appendChild(box)
           document.getElementById('boot-reset').onclick = function () {
             var jobs = []
@@ -42,8 +42,7 @@
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0a0b0d" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Fitness" />

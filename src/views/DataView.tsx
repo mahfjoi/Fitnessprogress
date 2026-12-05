@@ -80,6 +80,7 @@ export default function DataView({ data, update, sync, email, onSyncNow, onLogou
 
   return (
     <div>
+      <div className="eyebrow">Konto & Backup</div>
       <h1>Daten</h1>
 
       <div className="card">

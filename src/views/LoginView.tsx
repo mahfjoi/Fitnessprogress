@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ClientResponseError } from 'pocketbase'
 import { login } from '../pb'
+import Icon from '../components/Icon'
 
 export default function LoginView({ onLogin, notice }: { onLogin: () => void; notice?: string }) {
   const [email, setEmail] = useState('')
@@ -29,7 +30,10 @@ export default function LoginView({ onLogin, notice }: { onLogin: () => void; no
   return (
     <div className="app">
       <main className="content login">
-        <h1>Fitnessprogress</h1>
+        <div className="brand">
+          <span className="brand-mark"><Icon name="dumbbell" size={32} /></span>
+          <span className="brand-name">Fitness<br /><span>Progress</span></span>
+        </div>
         {notice && <p className="card small">{notice}</p>}
         <form className="card stack" onSubmit={submit}>
           <label className="field">
@@ -55,7 +59,7 @@ export default function LoginView({ onLogin, notice }: { onLogin: () => void; no
             />
           </label>
           {error && <p className="error small">{error}</p>}
-          <button className="btn primary" type="submit" disabled={busy}>
+          <button className="btn primary big" type="submit" disabled={busy}>
             {busy ? 'Anmelden …' : 'Anmelden'}
           </button>
         </form>
