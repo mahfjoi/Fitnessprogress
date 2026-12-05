@@ -1,6 +1,7 @@
 name: VPS check
 
-# Nur lesend: prüft den SSH-Zugang des Deploy-Nutzers und zeigt, wie der VPS eingerichtet ist.
+# Nur lesend. Das Repo ist öffentlich: hier NIE Dateien ausgeben, die Passwörter/Secrets enthalten können
+# (z. B. docker-compose.yml, .env). Prüft den SSH-Zugang des Deploy-Nutzers und zeigt, wie der VPS eingerichtet ist.
 on:
   workflow_dispatch:
 
@@ -41,9 +42,6 @@ jobs:
           echo "== backups";           ls -la /opt/pwa-platform/backups 2>&1
           for d in /opt/pwa-platform/apps/jahrmarkt /opt/pwa-platform/apps/jahrmarkt-web /opt/pwa-platform/apps/emtraining; do
             echo "== $d";              ls -la "$d" 2>&1
-            for f in "$d"/docker-compose.yml "$d"/compose.yml "$d"/docker-compose.yaml; do
-              [ -f "$f" ] && { echo "-- $f"; cat "$f"; }
-            done
             [ -d "$d/pb_data" ] && { echo "-- du pb_data"; du -sh "$d/pb_data" 2>&1; }
           done
           for c in jahrmarkt-web jahrmarkt-pocketbase; do
