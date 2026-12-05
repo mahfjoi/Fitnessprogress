@@ -1,6 +1,7 @@
 # Plan: Umzug auf den VPS mit Login und Speicherung (PocketBase)
 
-Übergabe-Dokument für die Umsetzung. Stand: 05.12.2026.
+**Status: umgesetzt am 05.12.2026.** Aktueller Stand und Arbeitsweise stehen in `CLAUDE.md` – dieses Dokument ist
+nur noch der ursprüngliche Plan.
 
 ## Ziel
 
