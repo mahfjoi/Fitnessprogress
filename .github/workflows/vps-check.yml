@@ -48,6 +48,11 @@ jobs:
             echo "== mounts of $c";    docker inspect -f '{{range .Mounts}}{{.Type}} {{.Name}} {{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' "$c" 2>&1
             echo "== labels of $c";    docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}} {{index .Config.Labels "com.docker.compose.project"}}' "$c" 2>&1
           done
+          echo "== scripts";           ls -la /opt/pwa-platform/scripts 2>&1
+          echo "== cron files";        ls -la /etc/cron.d 2>&1; systemctl list-timers --all --no-pager 2>&1 | grep -i -e backup -e pwa || true
+          echo "== backup refs (gefiltert, ohne Secrets)"
+          grep -rn -i -e jahrmarkt -e backups -e 'apps/' -e 'find ' -e mtime /opt/pwa-platform/scripts /etc/cron.d /etc/crontab 2>/dev/null \
+            | grep -v -i -e pass -e token -e secret -e key -e pin -e '@' || true
           echo "== volumes";           docker volume ls 2>&1
           echo "== images";            docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' 2>&1
           REMOTE
